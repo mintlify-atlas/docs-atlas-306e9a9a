@@ -1,0 +1,144 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Verifactu-PHP",
+  "projectDescription": "A PHP library for implementing the Spanish AEAT VERI*FACTU invoicing system, enabling generation, chaining, and submission of billing records to the Tax Agency.",
+  "theme": "luma",
+  "primaryColor": "#1A56DB",
+  "lightColor": "#EBF1FF",
+  "darkColor": "#1E3A8A",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/verifactu-overview",
+              "concepts/models-and-validation",
+              "concepts/record-chaining"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/registration-records",
+              "guides/cancellation-records",
+              "guides/corrective-invoices",
+              "guides/aeat-communication",
+              "guides/qr-codes",
+              "guides/xml-import-export"
+            ]
+          },
+          {
+            "group": "Compliance",
+            "pages": [
+              "compliance/certification",
+              "compliance/compliance-modes"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Services",
+            "pages": [
+              "api/aeat-client",
+              "api/qr-generator"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "api/computer-system",
+              "api/invoice-identifier",
+              "api/fiscal-identifier",
+              "api/breakdown-details"
+            ]
+          },
+          {
+            "group": "Records",
+            "pages": [
+              "api/registration-record",
+              "api/cancellation-record"
+            ]
+          },
+          {
+            "group": "Enumerations",
+            "pages": [
+              "api/enumerations"
+            ]
+          },
+          {
+            "group": "Responses & Exceptions",
+            "pages": [
+              "api/aeat-response",
+              "api/exceptions"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Generate VERI*FACTU-compliant billing records (alta and anulación) with SHA-256 chained hashing",
+    "Submit records to the AEAT SOAP web service using mTLS certificates (PEM or PFX/PKCS#12)",
+    "Full model validation via Symfony Validator with descriptive error messages",
+    "Export and import records to/from XML (round-trip XML support)",
+    "Generate QR code URLs for invoice verification on the AEAT portal",
+    "Support for voluntary remission end date, representative filing, and AEAT requirement responses",
+    "Support for domestic (NIF) and foreign (VAT, Passport, etc.) fiscal identifiers",
+    "Tax breakdown with IVA, IPSI, IGIC, and equivalence surcharge (recargo de equivalencia)",
+    "PHP 8.2+ with PSR-4 autoloading via Composer"
+  ],
+  "publicApiSurface": [
+    "josemmo\\Verifactu\\Models\\ComputerSystem",
+    "josemmo\\Verifactu\\Models\\Records\\RegistrationRecord",
+    "josemmo\\Verifactu\\Models\\Records\\CancellationRecord",
+    "josemmo\\Verifactu\\Models\\Records\\BreakdownDetails",
+    "josemmo\\Verifactu\\Models\\Records\\InvoiceIdentifier",
+    "josemmo\\Verifactu\\Models\\Records\\FiscalIdentifier",
+    "josemmo\\Verifactu\\Models\\Records\\ForeignFiscalIdentifier",
+    "josemmo\\Verifactu\\Models\\Records\\Record::fromXml()",
+    "josemmo\\Verifactu\\Models\\Records\\Record::export()",
+    "josemmo\\Verifactu\\Models\\Records\\Record::calculateHash()",
+    "josemmo\\Verifactu\\Models\\Model::validate()",
+    "josemmo\\Verifactu\\Services\\AeatClient::__construct()",
+    "josemmo\\Verifactu\\Services\\AeatClient::setCertificate()",
+    "josemmo\\Verifactu\\Services\\AeatClient::setProduction()",
+    "josemmo\\Verifactu\\Services\\AeatClient::setRepresentative()",
+    "josemmo\\Verifactu\\Services\\AeatClient::setVoluntaryRemissionEndDate()",
+    "josemmo\\Verifactu\\Services\\AeatClient::setRequirementReference()",
+    "josemmo\\Verifactu\\Services\\AeatClient::setEntitySeal()",
+    "josemmo\\Verifactu\\Services\\AeatClient::send()",
+    "josemmo\\Verifactu\\Services\\QrGenerator::setProduction()",
+    "josemmo\\Verifactu\\Services\\QrGenerator::setOnlineMode()",
+    "josemmo\\Verifactu\\Services\\QrGenerator::fromRegistrationRecord()",
+    "josemmo\\Verifactu\\Services\\QrGenerator::fromInvoiceId()",
+    "josemmo\\Verifactu\\Services\\QrGenerator::from()",
+    "josemmo\\Verifactu\\Models\\Responses\\AeatResponse",
+    "josemmo\\Verifactu\\Models\\Responses\\ResponseStatus (enum: Correct, PartiallyCorrect, Incorrect)",
+    "josemmo\\Verifactu\\Models\\Responses\\ItemStatus (enum: Correct, AcceptedWithErrors, Incorrect)",
+    "josemmo\\Verifactu\\Models\\Responses\\RecordType",
+    "josemmo\\Verifactu\\Models\\Responses\\ResponseItem",
+    "josemmo\\Verifactu\\Models\\Records\\InvoiceType (enum: Factura, Simplificada, Sustitutiva, R1-R5)",
+    "josemmo\\Verifactu\\Models\\Records\\TaxType (enum: IVA, IPSI, IGIC, Other)",
+    "josemmo\\Verifactu\\Models\\Records\\RegimeType (enum: C01–C20)",
+    "josemmo\\Verifactu\\Models\\Records\\OperationType (enum: Subject, PassiveSubject, NonSubject, NonSubjectByLocation, ExemptByArticle20–E6)",
+    "josemmo\\Verifactu\\Models\\Records\\CorrectiveType (enum: Substitution, Differences)",
+    "josemmo\\Verifactu\\Models\\Records\\ForeignIdType (enum: VAT, Passport, NationalId, Residence, Other, Unregistered)",
+    "josemmo\\Verifactu\\Exceptions\\AeatException",
+    "josemmo\\Verifactu\\Exceptions\\InvalidModelException",
+    "josemmo\\Verifactu\\Exceptions\\ImportException"
+  ]
+}

@@ -1,0 +1,121 @@
+---
+title: "InvoiceIdentifier — invoice key for VERI*FACTU records"
+sidebarTitle: "InvoiceIdentifier"
+description: "InvoiceIdentifier uniquely identifies an invoice by issuer NIF, invoice number, and issue date. Used in record headers and chain links."
+---
+
+`InvoiceIdentifier` (`josemmo\Verifactu\Models\Records\InvoiceIdentifier`) is the composite key that uniquely identifies an invoice within the VERI\*FACTU system. It appears in both registration and cancellation record headers as the invoice's own identity, and is also used as the chain link reference that cryptographically connects consecutive records together.
+
+## Constructor
+
+```php
+public function __construct(
+    ?string $issuerId = null,
+    ?string $invoiceNumber = null,
+    ?DateTimeImmutable $issueDate = null,
+)
+```
+
+All constructor parameters are optional — you can also set properties directly after construction. Any non-null argument passed to the constructor is written to the corresponding property.
+
+<ParamField path="issuerId" type="string | null" default="null">
+  NIF of the invoice issuer. When provided, sets `$this->issuerId`.
+</ParamField>
+
+<ParamField path="invoiceNumber" type="string | null" default="null">
+  Invoice series and number. When provided, sets `$this->invoiceNumber`.
+</ParamField>
+
+<ParamField path="issueDate" type="DateTimeImmutable | null" default="null">
+  Issue date of the invoice. When provided, sets `$this->issueDate`.
+</ParamField>
+
+## Properties
+
+<ParamField path="issuerId" type="string" required>
+  NIF of the entity obliged to issue the invoice (*IDEmisorFactura*).
+
+  - Must not be blank
+  - Exactly 9 characters
+  - Corresponds to XML field `IDFactura/IDEmisorFactura` (or `IDEmisorFacturaAnulada` in cancellation records)
+</ParamField>
+
+<ParamField path="invoiceNumber" type="string" required>
+  Combined invoice series and number that uniquely identifies the invoice within the issuer's records.
+
+  - Must not be blank
+  - Maximum 60 characters
+  - Corresponds to XML field `IDFactura/NumSerieFactura` (or `NumSerieFacturaAnulada` in cancellation records)
+</ParamField>
+
+<ParamField path="issueDate" type="DateTimeImmutable" required>
+  Calendar date on which the invoice was issued. The time component is always ignored — only the date portion is serialised and compared.
+
+  - Must not be blank
+  - Corresponds to XML field `IDFactura/FechaExpedicionFactura` formatted as `dd-mm-yyyy`
+</ParamField>
+
+## Methods
+
+### fromXml()
+
+```php
+public static function fromXml(UXML $xml): self
+```
+
+Imports an `InvoiceIdentifier` from a `<sum1:IDFactura>` (or equivalent) XML element. Automatically detects whether to read standard or `Anulada`-suffixed fields. Throws `josemmo\Verifactu\Exceptions\ImportException` on missing or malformed elements.
+
+### export()
+
+```php
+public function export(UXML $xml, bool $isCancellation): void
+```
+
+Writes the three identifier fields as direct children of the provided `$xml` element — no wrapper child node is created, because the identifier fields appear inside several different parent nodes across the AEAT schema.
+
+<ParamField path="xml" type="UXML" required>
+  The parent XML element to which the fields are appended.
+</ParamField>
+
+<ParamField path="isCancellation" type="bool" required>
+  When `true`, the `Anulada` suffix is appended to each field name (`IDEmisorFacturaAnulada`, `NumSerieFacturaAnulada`, `FechaExpedicionFacturaAnulada`). Pass `false` for standard registration records.
+</ParamField>
+
+### equals()
+
+```php
+public function equals(InvoiceIdentifier $other): bool
+```
+
+Compares this identifier with another. Two identifiers are considered equal when all three fields match: `issuerId`, `invoiceNumber`, and the **date** portion of `issueDate` (time is ignored).
+
+<ParamField path="other" type="InvoiceIdentifier" required>
+  The identifier to compare against.
+</ParamField>
+
+## Code examples
+
+```php
+use josemmo\Verifactu\Models\Records\InvoiceIdentifier;
+use DateTimeImmutable;
+
+// Constructor shorthand
+$id = new InvoiceIdentifier('A12345678', 'F-2024/001', new DateTimeImmutable('2024-06-15'));
+
+// Property assignment (equivalent)
+$id = new InvoiceIdentifier();
+$id->issuerId      = 'A12345678';
+$id->invoiceNumber = 'F-2024/001';
+$id->issueDate     = new DateTimeImmutable('2024-06-15');
+
+// Validate
+$id->validate();
+
+// Equality check
+$other = new InvoiceIdentifier('A12345678', 'F-2024/001', new DateTimeImmutable('2024-06-15 23:59:59'));
+var_dump($id->equals($other)); // bool(true) — time part is ignored
+
+// Exporting: fields are written directly into $parentXml
+// $id->export($parentXml, false);  // registration: IDEmisorFactura, NumSerieFactura, ...
+// $id->export($parentXml, true);   // cancellation: IDEmisorFacturaAnulada, ...
+```

@@ -1,0 +1,174 @@
+---
+title: "AeatResponse — parsed AEAT SOAP response class"
+sidebarTitle: "AeatResponse"
+description: "AeatResponse holds the parsed result from AeatClient.send(): global status, CSV verification code, wait time, and per-record status items."
+---
+
+`AeatResponse` (`josemmo\Verifactu\Models\Responses\AeatResponse`) is returned by the promise resolved from `AeatClient::send()->wait()` and holds the fully parsed SOAP response from the AEAT VERI\*FACTU web service. It exposes the global submission status, an optional CSV verification code, mandatory throttle timing, and a per-record status array so you can handle partial acceptance and errors programmatically.
+
+---
+
+## `AeatResponse` properties
+
+<ResponseField name="csv" type="?string">
+  The CSV (*Código Seguro de Verificación*) code assigned by AEAT to this submission
+  (`<CSV>`). Only present when the submission is not globally rejected — `null` when
+  `status` is `ResponseStatus::Incorrect`.
+</ResponseField>
+
+<ResponseField name="submittedAt" type="?DateTimeImmutable">
+  The server-side timestamp recorded by AEAT at the moment of acceptance
+  (`<DatosPresentacion/TimestampPresentacion>`). Parsed from ISO 8601. `null` when the
+  submission is rejected before being registered.
+</ResponseField>
+
+<ResponseField name="waitSeconds" type="int">
+  The number of seconds your system information system (SIF) must wait before making the next
+  `send()` call (`<TiempoEsperaEnvio>`). Subject to `NotBlank` and `Positive` constraints —
+  always a positive integer.
+</ResponseField>
+
+<ResponseField name="status" type="ResponseStatus">
+  The global status of the entire submission batch (`<EstadoEnvio>`). Subject to `NotBlank`.
+  See [ResponseStatus](#responsestatus-enum) below for possible values.
+</ResponseField>
+
+<ResponseField name="items" type="ResponseItem[]">
+  Array of per-record status objects, one for each `<RespuestaLinea>` element in the response.
+  Subject to `Valid`. See [ResponseItem properties](#responseitem-properties) below.
+</ResponseField>
+
+---
+
+## `ResponseStatus` enum
+
+`ResponseStatus` (`josemmo\Verifactu\Models\Responses\ResponseStatus`) describes the overall outcome of a submission batch.
+
+| Case | Value | Description |
+|---|---|---|
+| `Correct` | `Correcto` | All records in the submission were accepted without errors. |
+| `PartiallyCorrect` | `ParcialmenteCorrecto` | At least one record has status `Incorrect` or `AcceptedWithErrors`; others may have been accepted. |
+| `Incorrect` | `Incorrecto` | Every record in the submission was rejected. |
+
+---
+
+## `ResponseItem` properties
+
+Each element of `AeatResponse::$items` is a `ResponseItem` (`josemmo\Verifactu\Models\Responses\ResponseItem`) instance describing the fate of a single submitted record.
+
+<ResponseField name="invoiceId" type="InvoiceIdentifier">
+  The invoice identifier (`<IDFactura>`) that this line item refers to, populated from the
+  `<IDEmisorFactura>`, `<NumSerieFactura>`, and `<FechaExpedicionFactura>` sub-elements of
+  `<RespuestaLinea/IDFactura>`. Subject to `NotBlank` and `Valid`.
+</ResponseField>
+
+<ResponseField name="recordType" type="RecordType">
+  Whether the record was a registration (`Alta`) or cancellation (`Anulacion`)
+  (`<Operacion/TipoOperacion>`). Subject to `NotBlank`.
+
+  | Case | Value |
+  |---|---|
+  | `Registration` | `Alta` |
+  | `Cancellation` | `Anulacion` |
+</ResponseField>
+
+<ResponseField name="isCorrection" type="bool">
+  `true` when the record was flagged as a correction/resubmission (`<Operacion/Subsanacion>` = `S`).
+  Defaults to `false`.
+</ResponseField>
+
+<ResponseField name="status" type="ItemStatus">
+  The per-record acceptance status (`<EstadoRegistro>`). Subject to `NotBlank`.
+  See [ItemStatus enum](#itemstatus-enum) below.
+</ResponseField>
+
+<ResponseField name="errorCode" type="?string">
+  The AEAT numeric or alphanumeric error code (`<CodigoErrorRegistro>`), present only when
+  `status` is `Incorrect` or `AcceptedWithErrors`. `null` for fully correct records.
+</ResponseField>
+
+<ResponseField name="errorDescription" type="?string">
+  A human-readable description of the error in Spanish (`<DescripcionErrorRegistro>`). `null`
+  when `errorCode` is `null`.
+</ResponseField>
+
+---
+
+## `ItemStatus` enum
+
+`ItemStatus` (`josemmo\Verifactu\Models\Responses\ItemStatus`) describes the outcome for a single record.
+
+| Case | Value | Description |
+|---|---|---|
+| `Correct` | `Correcto` | Record accepted without errors and registered in the AEAT system. |
+| `AcceptedWithErrors` | `AceptadoConErrores` | Record accepted but contains non-fatal errors. Inspect `errorCode` / `errorDescription`. |
+| `Incorrect` | `Incorrecto` | Record rejected. Must be corrected and resubmitted. |
+
+---
+
+## Static methods
+
+<ResponseField name="AeatResponse::from(UXML $xml): self" type="static">
+  Parses the raw SOAP XML response and returns a populated `AeatResponse` instance. Called
+  internally by the `AeatClient` — you typically do not need to call this directly.
+
+  Throws `josemmo\Verifactu\Exceptions\AeatException` if:
+  - The response contains a SOAP `<Fault>` element
+  - The `<RespuestaRegFactuSistemaFacturacion>` root element is absent
+  - Any date field cannot be parsed as ISO 8601
+
+  After parsing, `validate()` is called automatically to enforce `NotBlank` / `Positive` constraints.
+</ResponseField>
+
+---
+
+## Code example
+
+```php
+use josemmo\Verifactu\Exceptions\AeatException;
+use josemmo\Verifactu\Models\Responses\ItemStatus;
+use josemmo\Verifactu\Models\Responses\ResponseStatus;
+
+try {
+    /** @var \josemmo\Verifactu\Models\Responses\AeatResponse $response */
+    $response = $client->send($records)->wait();
+} catch (AeatException $e) {
+    // SOAP fault or unparseable response — see AeatException docs
+    echo 'AEAT server error: ' . $e->getMessage();
+    exit(1);
+}
+
+// Respect the throttle window before the next send()
+echo "Wait {$response->waitSeconds}s before next submission\n";
+
+// Check the global outcome
+match ($response->status) {
+    ResponseStatus::Correct          => print("All records accepted. CSV: {$response->csv}\n"),
+    ResponseStatus::PartiallyCorrect => print("Partial acceptance. CSV: {$response->csv}\n"),
+    ResponseStatus::Incorrect        => print("Submission rejected entirely.\n"),
+};
+
+// Inspect individual record outcomes
+foreach ($response->items as $item) {
+    $invoiceRef = $item->invoiceId->invoiceNumber;
+
+    match ($item->status) {
+        ItemStatus::Correct => printf(
+            "[OK]      %s accepted\n",
+            $invoiceRef
+        ),
+        ItemStatus::AcceptedWithErrors => printf(
+            "[WARN]    %s accepted with errors — %s: %s\n",
+            $invoiceRef,
+            $item->errorCode,
+            $item->errorDescription
+        ),
+        ItemStatus::Incorrect => printf(
+            "[ERROR]   %s rejected — %s: %s\n",
+            $invoiceRef,
+            $item->errorCode,
+            $item->errorDescription
+        ),
+    };
+}
+```

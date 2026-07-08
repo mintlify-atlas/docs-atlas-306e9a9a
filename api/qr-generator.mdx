@@ -1,0 +1,157 @@
+---
+title: "QrGenerator — AEAT invoice verification URL builder"
+sidebarTitle: "QrGenerator"
+description: "QrGenerator builds the AEAT-compliant verification URL that should be encoded into the QR code printed on each VERI*FACTU invoice."
+---
+
+`QrGenerator` (`josemmo\Verifactu\Services\QrGenerator`) generates the URL that must be encoded into the QR code printed on every VERI\*FACTU invoice. The library only produces the URL string — rendering an actual QR image is out of scope and must be handled by a separate library such as [endroid/qr-code](https://github.com/endroid/qr-code).
+
+By default the generator targets the **production** environment and operates in **online (VERI\*FACTU) mode**.
+
+## Configuration methods
+
+Both methods return `static` so they can be chained.
+
+### setProduction()
+
+```php
+public function setProduction(bool $production): static
+```
+
+<ParamField path="production" type="bool" required>
+  Pass `true` (default) to generate URLs pointing to the live AEAT portal (`www2.agenciatributaria.gob.es`). Pass `false` to generate pre-production URLs (`prewww2.aeat.es`).
+</ParamField>
+
+### setOnlineMode()
+
+```php
+public function setOnlineMode(bool $onlineMode): static
+```
+
+<ParamField path="onlineMode" type="bool" required>
+  Pass `true` (default) to use the **VERI\*FACTU** (online) verification path — `ValidarQR`. Pass `false` to use the **Non-VERI\*FACTU** (offline) path — `ValidarQRNoVerifactu`.
+</ParamField>
+
+## Generating URLs
+
+### fromRegistrationRecord()
+
+```php
+public function fromRegistrationRecord(RegistrationRecord $record): string
+```
+
+Convenience method that reads the invoice identifier and total amount directly from a `RegistrationRecord`.
+
+<ParamField path="record" type="RegistrationRecord" required>
+  A fully populated registration record. The method extracts `$record->invoiceId` and `$record->totalAmount`.
+</ParamField>
+
+### fromInvoiceId()
+
+```php
+public function fromInvoiceId(InvoiceIdentifier $invoiceId, string $amount): string
+```
+
+Generates the URL from an `InvoiceIdentifier` object and a pre-formatted amount string.
+
+<ParamField path="invoiceId" type="InvoiceIdentifier" required>
+  The invoice identifier containing issuer NIF, invoice number, and issue date. See [InvoiceIdentifier](/api/invoice-identifier).
+</ParamField>
+
+<ParamField path="amount" type="string" required>
+  The invoice total amount as a decimal string, e.g. `"121.00"`. Must match the value stored in the record.
+</ParamField>
+
+### from()
+
+```php
+public function from(
+    string $issuerId,
+    string $invoiceNumber,
+    DateTimeInterface $issueDate,
+    string $amount,
+): string
+```
+
+The low-level method used internally by both helpers above. Call this directly when you only have raw scalar values.
+
+<ParamField path="issuerId" type="string" required>
+  NIF of the invoice issuer (exactly 9 characters).
+</ParamField>
+
+<ParamField path="invoiceNumber" type="string" required>
+  Invoice series and number, e.g. `"F-2024/001"`.
+</ParamField>
+
+<ParamField path="issueDate" type="DateTimeInterface" required>
+  Issue date of the invoice. The time component is ignored; only the calendar date is encoded.
+</ParamField>
+
+<ParamField path="amount" type="string" required>
+  Invoice total amount formatted as a decimal string, e.g. `"1210.50"`.
+</ParamField>
+
+## URL format
+
+The generated URL follows this structure:
+
+```
+{base}/wlpl/TIKE-CONT/{path}?nif={issuerId}&numserie={invoiceNumber}&fecha={dd-mm-yyyy}&importe={amount}
+```
+
+| Component | Production | Pre-production |
+|-----------|-----------|----------------|
+| Base (online) | `https://www2.agenciatributaria.gob.es` | `https://prewww2.aeat.es` |
+| Path (VERI\*FACTU) | `ValidarQR` | `ValidarQR` |
+| Path (Non-VERI\*FACTU) | `ValidarQRNoVerifactu` | `ValidarQRNoVerifactu` |
+
+Query parameters:
+
+| Parameter | Description |
+|-----------|-------------|
+| `nif` | Issuer NIF |
+| `numserie` | Invoice number |
+| `fecha` | Issue date in `dd-mm-yyyy` format |
+| `importe` | Total invoice amount |
+
+<Note>
+  The `fecha` parameter is always formatted as `dd-mm-yyyy` regardless of the locale or timezone of the `DateTimeInterface` object passed.
+</Note>
+
+## Complete example
+
+```php
+use josemmo\Verifactu\Services\QrGenerator;
+use josemmo\Verifactu\Models\Records\InvoiceIdentifier;
+use DateTimeImmutable;
+
+$generator = new QrGenerator();
+$generator
+    ->setProduction(false)    // pre-production for testing
+    ->setOnlineMode(true);    // VERI*FACTU mode
+
+// --- Option A: from a RegistrationRecord ---
+// $url = $generator->fromRegistrationRecord($registrationRecord);
+
+// --- Option B: from an InvoiceIdentifier ---
+$invoiceId = new InvoiceIdentifier(
+    'A12345678',
+    'F-2024/001',
+    new DateTimeImmutable('2024-06-15'),
+);
+$url = $generator->fromInvoiceId($invoiceId, '121.00');
+
+// --- Option C: from raw scalars ---
+$url = $generator->from(
+    'A12345678',
+    'F-2024/001',
+    new DateTimeImmutable('2024-06-15'),
+    '121.00',
+);
+
+echo $url;
+// https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR
+//   ?nif=A12345678&numserie=F-2024%2F001&fecha=15-06-2024&importe=121.00
+
+// Encode $url into a QR image using your preferred library, e.g. endroid/qr-code
+```

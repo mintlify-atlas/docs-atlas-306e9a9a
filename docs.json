@@ -1,72 +1,105 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "Verifactu-PHP",
+  "theme": "luma",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
-  },
-  "favicon": "/favicon.svg",
-  "navigation": {
-    "pages": [
-      {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "primary": "#1A56DB",
+    "light": "#EBF1FF",
+    "dark": "#1E3A8A"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
     "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
+      "type": "github",
+      "href": "https://github.com/josemmo/Verifactu-PHP"
     }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
-    ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/josemmo/Verifactu-PHP"
     }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/verifactu-overview",
+              "concepts/models-and-validation",
+              "concepts/record-chaining"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/registration-records",
+              "guides/cancellation-records",
+              "guides/corrective-invoices",
+              "guides/aeat-communication",
+              "guides/qr-codes",
+              "guides/xml-import-export"
+            ]
+          },
+          {
+            "group": "Compliance",
+            "pages": [
+              "compliance/certification",
+              "compliance/compliance-modes"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Services",
+            "pages": [
+              "api/aeat-client",
+              "api/qr-generator"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "api/computer-system",
+              "api/invoice-identifier",
+              "api/fiscal-identifier",
+              "api/breakdown-details"
+            ]
+          },
+          {
+            "group": "Records",
+            "pages": [
+              "api/registration-record",
+              "api/cancellation-record"
+            ]
+          },
+          {
+            "group": "Enumerations",
+            "pages": [
+              "api/enumerations"
+            ]
+          },
+          {
+            "group": "Responses & Exceptions",
+            "pages": [
+              "api/aeat-response",
+              "api/exceptions"
+            ]
+          }
+        ]
+      }
+    ]
   }
 }
